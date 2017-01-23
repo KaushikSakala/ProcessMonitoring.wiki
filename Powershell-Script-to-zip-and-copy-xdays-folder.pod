@@ -1,0 +1,51 @@
+# set folder path
+$dump_path = "C:\Logs"
+
+# set min age of files
+$max_days = "-14"
+ 
+# get the current date
+$curr_date = Get-Date
+
+# determine how far back we go based on current date
+$del_date = $curr_date.AddDays($max_days)
+
+$7z = "c:\program files\7-zip\7z.exe"
+
+$exclude = @('MGI.*','*.log')
+
+$Files = Get-Childitem $dump_path -Include $Extension -Recurse -Exclude $exclude | Where {$_.LastWriteTime -le "$del_date"} | ?{ $_.fullname -notmatch "\\FolderName\\" }
+
+$folders = $files | where-object { $_.PSIsContainer }
+$count = $folders.Count
+Write-Host $count
+
+#write-host $Files
+#write-host $folders
+
+foreach ($File in $folders) 
+{
+    $Matches = Select-String -InputObject $File -Pattern "\\" -AllMatches
+
+    $count = $Matches.Matches.Count
+
+    if ((Test-Path $File) -and $count -eq 4)
+    {
+        Write-Host $File
+        $fileName = [string]$File
+        $len = $fileName.length
+        $len = $len - 8
+        $name = $fileName.Substring($len)
+        write-host "$File" -ForegroundColor "Red"
+        & $7z a -mx9 "c:\logzipper\$name.zip" $File 
+
+        #remove the file
+        #Remove-Item $File.FullName | out-null
+    }
+    else
+    {
+        #Write-Host "No more files to delete!" -foregroundcolor "Green"
+    }
+}
+
+
